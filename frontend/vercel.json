@@ -1,7 +1,27 @@
 {
+    "$schema": "https://openapi.vercel.sh/vercel.json",
+    "routes": [
+        {
+            "src": "/api/(.*)",
+            "dest": "https://edugest-api-444v.onrender.com/api/$1",
+            "transforms": [
+                {
+                    "type": "request.headers",
+                    "op": "set",
+                    "target": {
+                        "key": "x-edugest-proxy"
+                    },
+                    "args": "$EDUGEST_PROXY_SECRET",
+                    "env": [
+                        "EDUGEST_PROXY_SECRET"
+                    ]
+                }
+            ]
+        }
+    ],
     "rewrites": [
         {
-            "source": "/(.*)",
+            "source": "/((?!api/).*)",
             "destination": "/index.html"
         }
     ]

@@ -2,7 +2,11 @@ import axios from 'axios'
 
 import { esErrorDeSistema, estadoDesdeError, systemStatus } from './system'
 
-const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000/api').replace(/\/$/, '')
+// En producción la API se llama en el mismo dominio (/api): Vercel la reenvía a Render con la
+// cabecera secreta (ver vercel.json), así el firewall de Vercel también protege la API.
+const BASE_URL = (
+    import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? '/api' : 'http://localhost:8000/api')
+).replace(/\/$/, '')
 const REFRESH_KEY = 'edugest.refresh'
 
 // El token de acceso vive solo en memoria; el de refresco, en sessionStorage
