@@ -40,17 +40,26 @@ Una cuenta por rol para ingresar a la [aplicación desplegada](https://edugest-k
 
 ## Contenido
 
-- [Cuentas de prueba](#cuentas-de-prueba)
-- [Funcionalidades](#funcionalidades)
-- [Arquitectura](#arquitectura)
-- [Tecnologías](#tecnologías)
-- [Estructura del repositorio](#estructura-del-repositorio)
-- [Instalación local](#instalación-local)
-- [Datos de ejemplo](#datos-de-ejemplo)
-- [Pruebas e integración continua](#pruebas-e-integración-continua)
-- [Despliegue](#despliegue)
-- [Tareas programadas](#tareas-programadas)
-- [Autores](#autores)
+- [EduGest](#edugest)
+    - [Cuentas de prueba](#cuentas-de-prueba)
+  - [Contenido](#contenido)
+  - [Funcionalidades](#funcionalidades)
+  - [Arquitectura](#arquitectura)
+  - [Tecnologías](#tecnologías)
+  - [Estructura del repositorio](#estructura-del-repositorio)
+  - [Instalación local](#instalación-local)
+    - [Requisitos](#requisitos)
+    - [1. Backend](#1-backend)
+    - [2. Frontend](#2-frontend)
+  - [Datos de ejemplo](#datos-de-ejemplo)
+  - [Pruebas e integración continua](#pruebas-e-integración-continua)
+  - [Despliegue](#despliegue)
+    - [Backend en Render](#backend-en-render)
+    - [Frontend en Vercel](#frontend-en-vercel)
+    - [Acceso solo desde Ecuador](#acceso-solo-desde-ecuador)
+    - [Correo con dominio propio](#correo-con-dominio-propio)
+  - [Tareas programadas](#tareas-programadas)
+  - [Autores](#autores)
 
 ---
 
@@ -324,6 +333,7 @@ de producción (sin las `TEST_DB_*`):
 | `FRONTEND_URL` | `https://edugest-kappa.vercel.app` |
 | `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, `BEHIND_PROXY` | `True` |
 | `SECURE_HSTS_SECONDS` | `3600` (o más, cuando todo esté estable) |
+| `PROXY_SECRET` | Clave larga aleatoria (`openssl rand -hex 32`), la misma que `EDUGEST_PROXY_SECRET` en Vercel |
 
 > En el plan gratuito el servicio se duerme tras 15 minutos sin uso; la primera petición siguiente
 > tarda alrededor de un minuto en responder.
@@ -335,12 +345,26 @@ de producción (sin las `TEST_DB_*`):
 | Framework Preset | Vite |
 | Root Directory | `frontend` |
 | Build Command / Output | `npm run build` / `dist` |
-| Variable de entorno | `VITE_API_URL=https://edugest-api-444v.onrender.com/api` |
+| Variables de entorno | `VITE_API_URL=/api` · `EDUGEST_PROXY_SECRET` (la misma clave que `PROXY_SECRET` en Render) |
 
-[`frontend/vercel.json`](frontend/vercel.json) redirige todas las rutas a `index.html` para que React
-Router funcione al recargar una página interna. `VITE_API_URL` queda incluida en el build: si cambia,
-hay que volver a desplegar (*Redeploy*). Vercel advierte que las variables `VITE_` son públicas; es
-correcto para esta URL, pero **nunca** debe ponerse una clave con ese prefijo.
+[`frontend/vercel.json`](frontend/vercel.json) hace dos cosas:
+
+- Reenvía `/api/*` a Render agregando la cabecera secreta `X-Edugest-Proxy` (valor de
+  `EDUGEST_PROXY_SECRET`). Render rechaza con 403 las peticiones a la API que no la traen
+  ([`edugest/edugest/origen.py`](edugest/edugest/origen.py)), así que la API solo se usa a través de
+  Vercel y el firewall de Vercel la protege también.
+- Redirige las demás rutas a `index.html` para que React Router funcione al recargar una página interna.
+
+`VITE_API_URL` queda incluida en el build: si cambia, hay que volver a desplegar (*Redeploy*). Las
+variables `VITE_` son públicas: **nunca** pongas una clave con ese prefijo (`EDUGEST_PROXY_SECRET` no
+lo lleva y no llega al navegador).
+
+### Acceso solo desde Ecuador
+
+En Vercel: **Firewall → Configure → Add New… → Rule** con la condición `Country` · *Is not any of* ·
+`Ecuador` y la acción **Deny** (primero con **Log** para revisar el tráfico). Como la API solo responde
+a través de Vercel, la regla cubre la página y la API. `/api/health/` y el panel de administración de
+Django quedan fuera del bloqueo. Quien use una VPN con salida en Ecuador puede saltarlo.
 
 ### Correo con dominio propio
 
