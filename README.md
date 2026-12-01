@@ -23,10 +23,24 @@ representante lo acompaña desde casa y una evaluación de refuerzo cierra el ci
 **Aplicación desplegada:** [edugest-kappa.vercel.app](https://edugest-kappa.vercel.app) ·
 API: [edugest-api-444v.onrender.com/api/health/](https://edugest-api-444v.onrender.com/api/health/)
 
+### Cuentas de prueba
+
+Una cuenta por rol para ingresar a la [aplicación desplegada](https://edugest-kappa.vercel.app):
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administrador | mgarciao5@unemi.edu.ec | `admin123` |
+| Docente | acastrop4@unemi.edu.ec | `AleCastro2026` |
+| Representante | juanperez@gmail.com | `juanps123@_` |
+
+> Cuentas solo para revisión y demostración. El backend gratuito de Render se suspende tras un
+> tiempo sin uso: el primer ingreso puede tardar alrededor de un minuto.
+
 ---
 
 ## Contenido
 
+- [Cuentas de prueba](#cuentas-de-prueba)
 - [Funcionalidades](#funcionalidades)
 - [Arquitectura](#arquitectura)
 - [Tecnologías](#tecnologías)
