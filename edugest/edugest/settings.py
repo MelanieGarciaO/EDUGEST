@@ -100,6 +100,8 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",  # Antes de CommonMiddleware.
+    # API solo a través del proxy de Vercel (si PROXY_SECRET está definido).
+    "edugest.origen.SoloProxyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     # Después de CORS: así la respuesta de mantenimiento también lleva las cabeceras CORS.
@@ -250,6 +252,9 @@ SECURE_HSTS_PRELOAD = False
 # Si el despliegue está detrás de un proxy que termina HTTPS (Render, Nginx, etc.).
 # También define cómo se obtiene la IP real del cliente (ver apps/security/red.py).
 BEHIND_PROXY = env.bool("BEHIND_PROXY", default=False)
+# Clave que Vercel agrega en la cabecera X-Edugest-Proxy al reenviar /api/ a Render.
+# Vacía: la API acepta peticiones directas (desarrollo). Ver edugest/origen.py.
+PROXY_SECRET = env("PROXY_SECRET", default="")
 if BEHIND_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 

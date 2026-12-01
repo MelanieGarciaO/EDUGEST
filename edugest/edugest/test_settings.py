@@ -61,3 +61,6 @@ NOTIFICACIONES_ASINCRONAS = False
 
 # Pruebas: la cola de accesos se procesa en el mismo hilo.
 COLA_ACCESOS_ASINCRONA = False
+
+# La API acepta peticiones directas en las pruebas; apps/security/test_origen.py prueba el bloqueo.
+PROXY_SECRET = ""

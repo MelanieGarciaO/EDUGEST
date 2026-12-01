@@ -10,6 +10,10 @@ lo que el cliente haya escrito antes. Por eso se lee de derecha a izquierda y se
 primera IP pública: lo que esté a su izquierda lo puede inventar cualquiera.
 
 Con BEHIND_PROXY=False (desarrollo local) se usa REMOTE_ADDR y X-Forwarded-For se ignora.
+
+Si la petición llegó a través del proxy de Vercel (clave válida, ver edugest/origen.py), hay un
+salto más: Vercel escribe la IP del visitante y Render agrega al final la IP de Vercel. En ese
+caso se descarta la última IP (la de Vercel) antes de buscar.
 """
 
 import ipaddress
@@ -33,6 +37,8 @@ def ip_cliente(request):
 
     candidatas = [_ip_valida(parte) for parte in (meta.get("HTTP_X_FORWARDED_FOR") or "").split(",")]
     candidatas = [ip for ip in candidatas if ip]
+    if meta.get("edugest.via_proxy") and len(candidatas) > 1:
+        candidatas = candidatas[:-1]  # la última es la IP de Vercel
     for ip in reversed(candidatas):
         if ip.is_global:
             return str(ip)
