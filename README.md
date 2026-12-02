@@ -77,14 +77,18 @@ Una cuenta por rol para ingresar a la [aplicación desplegada](https://edugest-k
   alta); si se supera y vuelve a bajar, se marca como reincidente.
 - **PLN con spaCy (`es_core_news_sm`):** normalización, lematización y reconocimiento de entidades
   (tema, asignatura, dificultad) con `EntityRuler`. Si el modelo no está disponible, actúa un
-  respaldo por reglas y expresiones regulares. Lee también PDF e imágenes (OCR con Tesseract).
+  respaldo por reglas y expresiones regulares. Propone asignatura, fecha y hora de entrega
+  («a las 10h00», «hasta las 3 de la tarde»), materiales y tema. Lee también PDF e imágenes (OCR con
+  Tesseract).
 - **Planes de refuerzo por reglas:** seleccionan actividades del banco según el tema y el nivel de
   desempeño, con las fases del ciclo ERCA y los tres principios DUA (implicación, representación,
   acción y expresión), editables por el docente.
 - **Evaluación de refuerzo:** el tema se supera si la nota de la evaluación es de 7,00 o más; esa nota
   pasa a ser el nuevo punto de partida del promedio del tema.
 - **IA generativa (Google Gemini):** genera recursos para el banco a partir del tema o del material de
-  clase que adjunta el docente. El resultado siempre lo revisa una persona.
+  clase que adjunta el docente y, al crear una actividad, redacta el contenido que pide la indicación
+  («resolver 5 sumas de fracciones» -> los 5 ejercicios). En Matemática las respuestas se comprueban
+  con fracciones exactas y se descartan las incorrectas. El resultado siempre lo revisa una persona.
 - **Notificaciones por correo (Resend)** y dentro de la aplicación.
 
 **Seguridad**
