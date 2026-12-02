@@ -9,9 +9,12 @@ from django.contrib import admin
 from django.urls import include, path
 from django.conf.urls.static import static
 
-from .sistema import health
+from .sistema import health, inicio
 
 urlpatterns = [
+    # Presentación de la API en JSON (en lugar de un 404 al abrir el dominio del backend).
+    path("", inicio, name="inicio"),
+
     # Panel de administración de Django (la ruta se configura desde el .env).
     path(settings.ADMIN_URL, admin.site.urls),
 

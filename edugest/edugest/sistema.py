@@ -9,6 +9,7 @@ Estado del sistema: modo mantenimiento, chequeo de salud y errores de la API en 
   se responde como JSON {"code": "server_error"}, sin exponer detalles internos.
 - health: GET /api/health/ responde si el sistema está operativo (lo usa el frontend para
   saber cuándo volvió el servicio).
+- inicio: GET / presenta la API en JSON en lugar de un 404.
 
 El frontend usa estos códigos para mostrar la pantalla de mantenimiento o de servicio
 caído en lugar de un mensaje de error suelto.
@@ -20,6 +21,7 @@ import math
 from django.conf import settings
 from django.db import DatabaseError, connection
 from django.http import JsonResponse
+from django.views.decorators.http import require_safe
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import Throttled
 from rest_framework.permissions import AllowAny
@@ -133,3 +135,25 @@ def health(request):
         logger.error("Chequeo de salud: la base de datos no responde")
         return respuesta_no_disponible()
     return JsonResponse({"status": "ok"})
+
+
+@require_safe
+def inicio(request):
+    """
+    Presentación de la API (GET /). Público y sin consultar la base de datos: no
+    expone rutas internas, versiones ni configuración.
+    """
+    datos = {
+        "nombre": "EduGest API",
+        "descripcion": (
+            "API REST del aplicativo web EduGest para la gestión de actividades académicas, "
+            "calificaciones y planes de refuerzo de Educación General Básica Media (5.º a 7.º)."
+        ),
+        "estado": "mantenimiento" if settings.MAINTENANCE_MODE else "en línea",
+        "aplicacion": settings.FRONTEND_URL,
+        "salud": request.build_absolute_uri(RUTA_SALUD),
+        "acceso": "La API se usa desde el aplicativo; las rutas requieren iniciar sesión.",
+    }
+    if settings.INSTITUCION_NOMBRE:
+        datos["institucion"] = settings.INSTITUCION_NOMBRE
+    return JsonResponse(datos, json_dumps_params={"ensure_ascii": False, "indent": 2})
