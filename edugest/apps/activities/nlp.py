@@ -1,7 +1,7 @@
 """
 Extracción de datos de una indicación docente escrita en lenguaje natural.
 
-Del texto se proponen: asignatura, descripción de la actividad, fecha de entrega,
+Del texto se proponen: asignatura, descripción de la actividad, fecha y hora de entrega,
 materiales y (si se menciona) el tema. Es una PROPUESTA: el docente siempre revisa y
 corrige antes de publicar, y lo que no se pueda identificar se deja vacío.
 
@@ -12,7 +12,7 @@ Papel de cada herramienta:
   ASIGNATURAS («lenguaje», «gimnasia»…). Sirve para recortar la lista de materiales
   («traer goma para la actividad» -> «goma») y para reconocer materiales tras verbos
   de uso («usar regla y compás»).
-- Reglas y expresiones regulares: fechas (relativas y explícitas), disparadores de
+- Reglas y expresiones regulares: fechas (relativas y explícitas), horas, disparadores de
   materiales y limpieza de la descripción. El modelo de spaCy en español no reconoce
   fechas, por eso esta parte es propia.
 - Respaldo ("fallback"): si el modelo de spaCy no está instalado, el motor sigue
@@ -26,7 +26,7 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from functools import lru_cache
 
 from django.conf import settings
@@ -331,6 +331,97 @@ def _buscar_fecha(texto, hoy):
             f"La fecha detectada ({fecha.strftime('%d/%m/%Y')}) ya pasó. Corrígela antes de publicar."
         )
     return fecha, confianza, quitar, advertencias
+
+
+# ---------------------------------------------------------------------------
+# Hora de entrega
+# ---------------------------------------------------------------------------
+# Se reconoce solo con una señal clara de que es una hora, para no confundirla con números
+# de la tarea («proporción 3:4», «página 10»):
+# - una preposición: «a las 10», «hasta las 10:30», «antes de las 8», «a la 1»;
+# - una parte del día: «8 de la mañana», «3 de la tarde», «7 pm», «10 a. m.»;
+# - el formato ecuatoriano con h: «10h00», «14H30», o «10:00 horas»;
+# - «mediodía» (12:00).
+_NUM_HORA = {
+    "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7,
+    "ocho": 8, "nueve": 9, "diez": 10, "once": 11, "doce": 12,
+}
+_HORA_PALABRA = "|".join(_NUM_HORA)
+_PREP_HORA = r"(?:a|hasta|antes\s+de|para|desde)\s+las?\s+"
+_PARTE_DIA = (
+    r"(?P<parte>de\s+la\s+ma[ñn]ana|de\s+la\s+tarde|de\s+la\s+noche|del\s+mediod[ií]a"
+    r"|[ap]\.?\s?m\.?(?!\w))"
+)
+_RE_HORA = re.compile(
+    rf"(?<![\w/:])(?P<prep>{_PREP_HORA})?"
+    rf"(?P<h>\d{{1,2}}|{_HORA_PALABRA})"
+    r"(?:(?P<sep>[:hH])(?P<min>\d{2}))?"
+    r"(?![\d/:])"
+    r"(?:\s*(?P<horas>horas|hrs?\.?)(?!\w))?"
+    rf"(?:\s*{_PARTE_DIA})?",
+    _FLAGS,
+)
+_RE_MEDIODIA = re.compile(
+    r"(?<!\w)(?:(?:al|a|hasta|antes\s+del?|para)\s+(?:el\s+)?)?medio\s?d[ií]a(?!\w)", _FLAGS
+)
+
+
+def _hora_de(m):
+    """(time, confianza) de una coincidencia de _RE_HORA, o None si no es una hora."""
+    texto_h = m["h"].lower()
+    h = int(texto_h) if texto_h.isdigit() else _NUM_HORA[texto_h]
+    minutos = int(m["min"]) if m["min"] else 0
+    parte = (m["parte"] or "").lower().replace(" ", "").replace(".", "")
+    formato_h = (m["sep"] or "").lower() == "h"
+    if not (m["prep"] or parte or formato_h or m["horas"]):
+        return None  # un número suelto no es una hora
+    if not texto_h.isdigit() and not (m["prep"] or parte):
+        return None
+    if h > 23 or minutos > 59:
+        return None
+    confianza = "alta"
+    if parte:
+        if h > 12:
+            return None  # «15 de la tarde» no es una hora válida
+        if parte.startswith(("delatarde", "delanoche", "p")) and h < 12:
+            h += 12
+    elif h <= 12 and not formato_h and not m["min"] and h < 7:
+        # «a las 3» en horario escolar suele ser de la tarde: se propone 15:00 para confirmar.
+        h += 12
+        confianza = "media"
+    if h == 0 and minutos == 0:
+        return None  # 00:00 equivale a «sin hora» en el aplicativo
+    return time(h, minutos), confianza
+
+
+def _buscar_hora(texto, excluidos=()):
+    """
+    Devuelve (hora | None, confianza, tramos_a_quitar, advertencias).
+    Se toma la primera hora mencionada; si hay varias distintas, se avisa.
+    """
+    candidatos = []  # (inicio, fin, hora, confianza)
+    for m in _RE_HORA.finditer(texto):
+        if any(_solapa((m.start(), m.end()), e) for e in excluidos):
+            continue
+        r = _hora_de(m)
+        if r:
+            candidatos.append((m.start(), m.end(), *r))
+    for m in _RE_MEDIODIA.finditer(texto):
+        if not any(_solapa((m.start(), m.end()), (c[0], c[1])) for c in candidatos):
+            candidatos.append((m.start(), m.end(), time(12, 0), "alta"))
+    if not candidatos:
+        return None, None, [], []
+    candidatos.sort()
+    ini, fin, hora, confianza = candidatos[0]
+    quitar = [(c[0], c[1]) for c in candidatos if c[2] == hora]
+    advertencias = []
+    if any(c[2] != hora for c in candidatos):
+        advertencias.append("Se detectaron varias horas; se tomó la primera. Revisa la hora de entrega.")
+    if confianza == "media":
+        advertencias.append(
+            f"Se interpretó la hora como {hora.strftime('%H:%M')} (de la tarde). Confírmala."
+        )
+    return hora, confianza, quitar, advertencias
 
 
 # ---------------------------------------------------------------------------
@@ -639,6 +730,12 @@ def extraer(texto, asignaturas, hoy, nlp=None, temas=None):
 
     fecha, conf_fecha, spans_fecha, adv = _buscar_fecha(texto, hoy)
     advertencias.extend(adv)
+    hora, conf_hora, spans_hora, adv = _buscar_hora(texto, spans_fecha)
+    advertencias.extend(adv)
+    if hora and not fecha:
+        advertencias.append("Se detectó la hora de entrega, pero no la fecha. Complétala.")
+    # La hora se trata como parte de la fecha: no entra en materiales ni en la descripción.
+    spans_fecha = spans_fecha + spans_hora
 
     # NER (EntityRuler con spaCy o los mismos patrones sin spaCy).
     entidades = ner.buscar(texto, nlp)
@@ -712,12 +809,14 @@ def extraer(texto, asignaturas, hoy, nlp=None, temas=None):
         "asignatura_nombre": asignatura_nombre,
         "descripcion": descripcion,
         "fecha_entrega": fecha.isoformat() if fecha else None,
+        "hora_entrega": hora.strftime("%H:%M") if hora else None,
         "materiales": materiales,
         "tema": tema,
         "confianza": {
             "asignatura": conf_asig,
             "descripcion": conf_desc,
             "fecha_entrega": conf_fecha,
+            "hora_entrega": conf_hora,
             "materiales": conf_materiales,
             "tema": conf_tema,
         },

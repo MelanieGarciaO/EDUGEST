@@ -11,15 +11,17 @@ from rest_framework.response import Response
 from apps.academic import selectors as academic_selectors
 from apps.academic.models import Tema
 from apps.grades.models import Calificacion
+from apps.reinforcement import ia
 from apps.security.models import Role
 from apps.security.permissions import IsDocente, IsPasswordUpToDate, IsRepresentante
 
-from . import clock, entregas, lectura_archivos, nlp, selectors
+from . import clock, contenido_ia, entregas, lectura_archivos, nlp, selectors
 from .models import Actividad, AdjuntoActividad, ArchivoEntrega, Extraccion
 from .serializers import (
     ActividadCrearSerializer,
     ActividadEditarSerializer,
     ActividadSerializer,
+    GenerarContenidoSerializer,
     MAX_TEXTO,
     PrevisualizarSerializer,
 )
@@ -76,6 +78,8 @@ class ActividadViewSet(viewsets.ModelViewSet):
             return ActividadEditarSerializer
         if self.action == "previsualizar":
             return PrevisualizarSerializer
+        if self.action == "generar_contenido":
+            return GenerarContenidoSerializer
         return ActividadSerializer
 
     def get_queryset(self):
@@ -195,7 +199,28 @@ class ActividadViewSet(viewsets.ModelViewSet):
                 "asignaturas_disponibles": [
                     {"id": asig_id, "nombre": nombre} for asig_id, nombre in disponibles
                 ],
+                # El botón «Generar contenido con IA» solo se muestra si la IA está configurada.
+                "ia_disponible": ia.disponible(),
             }
+        )
+
+    # --- Contenido de la actividad con IA (opcional) ---------------------------
+    @action(detail=False, methods=["post"], url_path="generar-contenido")
+    def generar_contenido(self, request):
+        """
+        POST actividades/generar-contenido/
+        {"paralelo": id, "asignatura": id, "texto": "indicación", "tema": "", "cantidad": 1-15 | null}
+        La IA redacta los ejercicios, preguntas o la lectura que pide la indicación. En Matemática
+        se comprueban las cuentas. No guarda nada: el docente revisa y publica.
+        """
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        d = serializer.validated_data
+        return Response(
+            contenido_ia.generar(
+                request.user, d["texto"], d["asignatura"].nombre, d["paralelo"].grado.nombre,
+                tema=d.get("tema", ""), cantidad=d.get("cantidad"),
+            )
         )
 
     # --- Lectura de la indicación desde un archivo ------------------------------

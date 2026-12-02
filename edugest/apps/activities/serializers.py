@@ -234,6 +234,25 @@ class PrevisualizarSerializer(serializers.Serializer):
     texto = serializers.CharField(min_length=3, max_length=MAX_TEXTO)
 
 
+class GenerarContenidoSerializer(serializers.Serializer):
+    """Datos para que la IA redacte el contenido de la actividad (ejercicios, preguntas, lectura)."""
+
+    paralelo = ParaleloDelDocenteField()
+    asignatura = serializers.PrimaryKeyRelatedField(queryset=Asignatura.objects.all())
+    texto = serializers.CharField(max_length=MAX_TEXTO)
+    tema = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
+    cantidad = serializers.IntegerField(min_value=1, max_value=15, required=False, allow_null=True)
+
+    def validate_asignatura(self, asignatura):
+        return exigir_habilitada(asignatura)
+
+    def validate(self, attrs):
+        user = self.context["request"].user
+        if not academic_selectors.docente_imparte(user, attrs["paralelo"].id, attrs["asignatura"].id):
+            raise serializers.ValidationError({"asignatura": "No impartes esa asignatura en el paralelo elegido."})
+        return attrs
+
+
 # ---------------------------------------------------------------------------
 # Publicación
 # ---------------------------------------------------------------------------
