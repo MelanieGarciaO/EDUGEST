@@ -11,6 +11,7 @@ import { useAsignaciones, useDestinatariosEvaluacion } from '../../lib/queries'
 import { ModalidadEntrega, SelectorPdf } from '../../components/ArchivosActividad'
 import LeerDesdeArchivo from '../../components/LeerDesdeArchivo'
 import DestinatariosEvaluacion from '../../components/DestinatariosEvaluacion'
+import ContenidoIA from '../../components/ContenidoIA'
 
 const MIN = 3
 const MAX = 2000
@@ -59,7 +60,7 @@ export default function NuevaActividad() {
                 asignatura: p.asignatura ? String(p.asignatura) : '',
                 descripcion: p.descripcion ?? '',
                 fecha_entrega: p.fecha_entrega ? p.fecha_entrega.slice(0, 10) : '',
-                hora_entrega: '',
+                hora_entrega: p.hora_entrega ?? '',
                 materiales: p.materiales ?? [],
                 tema: p.tema ?? '',
                 es_evaluacion_refuerzo: false,
@@ -145,9 +146,9 @@ export default function NuevaActividad() {
                         value={texto}
                         maxLength={MAX}
                         rows={6}
-                        placeholder="Ej.: Matemática: resolver la página 45 del libro para el viernes 23 de octubre. Traer regla y compás."
+                        placeholder="Ej.: Matemática: resolver 5 sumas de fracciones para el viernes a las 10h00. Traer regla y compás."
                         onChange={(e) => setTexto(e.target.value)}
-                        hint={`Indica materia, qué deben hacer, fecha de entrega y materiales. ${len}/${MAX}`}
+                        hint={`Indica materia, qué deben hacer, fecha y hora de entrega y materiales. ${len}/${MAX}`}
                     />
                     <div className="flex justify-end">
                         <Button onClick={() => preview.mutate()} disabled={!canPreview} loading={preview.isPending}>
@@ -212,7 +213,7 @@ export default function NuevaActividad() {
                 </SelectField>
                 <TextAreaField
                     label="Descripción"
-                    rows={4}
+                    rows={Math.min(14, Math.max(4, form.descripcion.split('\n').length + 1))}
                     maxLength={2000}
                     value={form.descripcion}
                     onChange={set('descripcion')}
@@ -224,6 +225,16 @@ export default function NuevaActividad() {
                             : aviso(p.confianza?.descripcion, vacio('descripcion'))
                     }
                 />
+                {prev.ia_disponible && (
+                    <ContenidoIA
+                        key={form.asignatura}
+                        paralelo={prev.paralelo}
+                        asignatura={form.asignatura}
+                        descripcion={form.descripcion}
+                        tema={form.tema}
+                        onAgregar={(texto) => setForm((x) => ({ ...x, descripcion: texto }))}
+                    />
+                )}
                 <Field
                     label="Fecha de entrega"
                     type="date"
@@ -241,7 +252,11 @@ export default function NuevaActividad() {
                     value={form.hora_entrega}
                     onChange={set('hora_entrega')}
                     error={f.hora_entrega}
-                    hint="Opcional. Si no indicas una hora, la entrega vale todo el día."
+                    hint={
+                        p.hora_entrega && form.hora_entrega === p.hora_entrega
+                            ? (aviso(p.confianza?.hora_entrega) ?? 'Tomada de tu texto. Si no indicas una hora, la entrega vale todo el día.')
+                            : 'Opcional. Si no indicas una hora, la entrega vale todo el día.'
+                    }
                 />
                 <Field label="Tema" maxLength={150} value={form.tema} onChange={set('tema')} error={f.tema} hint={form.tema ? aviso(p.confianza?.tema) : 'Opcional.'} />
                 <MaterialesInput value={form.materiales} onChange={(v) => setForm((x) => ({ ...x, materiales: v }))} error={f.materiales} />
