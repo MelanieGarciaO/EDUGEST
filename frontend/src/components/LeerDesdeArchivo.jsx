@@ -11,6 +11,8 @@ const METODOS = {
     pdf_texto: 'Texto leído del PDF.',
     pdf_ocr: 'Texto reconocido en el PDF escaneado.',
     imagen_ocr: 'Texto reconocido en la imagen.',
+    pdf_ia: 'Texto del PDF escaneado leído con IA.',
+    imagen_ia: 'Texto de la imagen leído con IA.',
 }
 
 /**
@@ -27,7 +29,7 @@ export default function LeerDesdeArchivo({ textoActual, onTexto }) {
             datos.append('archivo', archivo)
             const { data } = await api.post('/activities/actividades/extraer-texto/', datos, {
                 headers: { 'Content-Type': 'multipart/form-data' },
-                timeout: 90_000, // el OCR de varias páginas puede tardar
+                timeout: 150_000, // la lectura con IA u OCR de varias páginas puede tardar
             })
             return data
         },
@@ -57,7 +59,9 @@ export default function LeerDesdeArchivo({ textoActual, onTexto }) {
                     <FileScan className="size-4" aria-hidden="true" />
                     {lectura.isPending ? 'Leyendo archivo…' : 'Leer desde PDF o imagen'}
                 </Button>
-                <span className="text-sm text-ink-500">{`PDF, JPG, PNG o WEBP de hasta ${MAX_MB} MB.`}</span>
+                <span className="text-sm text-ink-500">
+                    {lectura.isPending ? 'Puede tardar hasta un minuto.' : `PDF, JPG, PNG o WEBP de hasta ${MAX_MB} MB.`}
+                </span>
             </div>
             {error && <Alert>{error}</Alert>}
             {lectura.isSuccess && (
