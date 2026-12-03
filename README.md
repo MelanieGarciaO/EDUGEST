@@ -78,8 +78,8 @@ Una cuenta por rol para ingresar a la [aplicación desplegada](https://edugest-k
 - **PLN con spaCy (`es_core_news_sm`):** normalización, lematización y reconocimiento de entidades
   (tema, asignatura, dificultad) con `EntityRuler`. Si el modelo no está disponible, actúa un
   respaldo por reglas y expresiones regulares. Propone asignatura, fecha y hora de entrega
-  («a las 10h00», «hasta las 3 de la tarde»), materiales y tema. Lee también PDF e imágenes (OCR con
-  Tesseract).
+  («a las 10h00», «hasta las 3 de la tarde»), materiales y tema. Lee también PDF e imágenes: con IA
+  (Gemini) si está configurada y, como respaldo, con OCR (Tesseract) filtrado por confianza.
 - **Planes de refuerzo por reglas:** seleccionan actividades del banco según el tema y el nivel de
   desempeño, con las fases del ciclo ERCA y los tres principios DUA (implicación, representación,
   acción y expresión), editables por el docente.
