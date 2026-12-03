@@ -227,10 +227,10 @@ class ActividadViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["post"], url_path="extraer-texto")
     def extraer_texto(self, request):
         """
-        PDF digital -> texto directo; PDF escaneado o imagen -> OCR (Tesseract).
-        No guarda el archivo: solo devuelve el texto para que el docente lo revise.
+        PDF digital -> texto directo; PDF escaneado o imagen -> IA (Gemini) y, si no está,
+        OCR (Tesseract). No guarda el archivo: solo devuelve el texto para que el docente lo revise.
         """
-        resultado = lectura_archivos.extraer_texto(request.FILES.get("archivo"), MAX_TEXTO)
+        resultado = lectura_archivos.extraer_texto(request.FILES.get("archivo"), MAX_TEXTO, request.user)
         return Response(resultado)
 
     # --- Archivos ---------------------------------------------------------------

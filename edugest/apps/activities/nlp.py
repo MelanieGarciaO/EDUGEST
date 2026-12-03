@@ -126,6 +126,9 @@ def _sin_spans(texto, spans, desde=0, hasta=None):
     return " ".join(partes)
 
 
+_RE_ROTULO_ENTREGA = re.compile(
+    r"\b(?:fecha|hora|d[ií]a)\s+(?:de\s+(?:entrega|presentaci[oó]n)|l[ií]mite)\s*:?", re.IGNORECASE
+)
 _RE_PREP_FINAL = re.compile(r"(?:\s+(?:de|del|en|para|y|e|el|la|con|a))+$", re.IGNORECASE)
 
 
@@ -787,7 +790,11 @@ def extraer(texto, asignaturas, hoy, nlp=None, temas=None):
         quitar.append(span_materiales)
     if span_asignatura:
         quitar.append(span_asignatura)
-    descripcion = _limpiar(_sin_spans(texto, quitar))
+    sin_datos = _sin_spans(texto, quitar)
+    if fecha or hora:
+        # Rótulos que quedan vacíos al quitar la fecha («Fecha de entrega: viernes»).
+        sin_datos = _RE_ROTULO_ENTREGA.sub(" ", sin_datos)
+    descripcion = _limpiar(sin_datos)
     conf_desc = "alta"
     if not descripcion:
         descripcion = texto[:1].upper() + texto[1:]

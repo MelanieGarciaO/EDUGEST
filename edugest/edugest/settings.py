@@ -338,6 +338,10 @@ PLN_ARCHIVO_MAX_MB = env.int("PLN_ARCHIVO_MAX_MB", default=10)
 PLN_ARCHIVO_MAX_PAGINAS = env.int("PLN_ARCHIVO_MAX_PAGINAS", default=5)
 PLN_OCR_IDIOMA = env("PLN_OCR_IDIOMA", default="spa")
 PLN_OCR_TIMEOUT = env.int("PLN_OCR_TIMEOUT", default=30)
+# Lectura de imágenes y PDF escaneados con IA (Gemini) antes del OCR; si se desactiva o falla,
+# se usa Tesseract. Límite propio por docente y hora (aparte del de generación con IA).
+PLN_LECTURA_IA = env.bool("PLN_LECTURA_IA", default=True)
+PLN_LECTURA_IA_POR_HORA = env.int("PLN_LECTURA_IA_POR_HORA", default=20)
 TESSERACT_CMD = env("TESSERACT_CMD", default="")
 
 # Generación de recursos de refuerzo con IA (Google Gemini, clave de Google AI Studio).
