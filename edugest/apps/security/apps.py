@@ -6,3 +6,10 @@ class SecurityConfig(AppConfig):
     name = "apps.security"
     label = "security"
     verbose_name = "Seguridad"
+
+    def ready(self):
+        from django.db.models.signals import post_migrate
+
+        from edugest.rls import activar_rls
+
+        post_migrate.connect(activar_rls, sender=self, dispatch_uid="edugest-activar-rls")
