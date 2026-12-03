@@ -203,6 +203,16 @@ REST_FRAMEWORK = {
 LOGIN_FALLOS_MAX = env.int("LOGIN_FALLOS_MAX", default=10)
 LOGIN_BLOQUEO_MINUTOS = env.int("LOGIN_BLOQUEO_MINUTOS", default=15)
 
+# Contadores de intentos (login, recuperación, límites de IA) en la base de datos: no se
+# pierden cuando Render reinicia el servicio y se comparten entre procesos. La tabla la crea
+# edugest/rls.py después de cada `migrate` (no hace falta ejecutar createcachetable a mano).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "edugest_cache",
+    }
+}
+
 # La API rechaza (403) a quien no aceptó la versión vigente de los términos, además de la
 # pantalla del frontend. Solo las pruebas lo desactivan (edugest/test_settings.py).
 TERMINOS_OBLIGATORIOS_API = True
